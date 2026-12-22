@@ -65,3 +65,11 @@ func validateEID(s string) bool {
 	got := int((s[30]-'0')*10 + (s[31] - '0'))
 	return calculateEIDCheckDigits(s) == got
 }
+
+// describeEID validates s and returns a human-readable verdict.
+func describeEID(s string) string {
+	if !validateEID(s) {
+		return "invalid"
+	}
+	return "valid (check digits: " + s[eidBodyLength:] + ")"
+}

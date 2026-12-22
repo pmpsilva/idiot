@@ -191,6 +191,18 @@ idiot -swimsi 082940400000536881
 
 ---
 
+### GUI (demo)
+
+Open a window with all the tools above, built with [Gio](https://gioui.org).
+
+```sh
+idiot -gui
+```
+
+Building needs a C compiler on macOS, and [extra system packages](https://gioui.org/doc/install/linux) on Linux.
+
+---
+
 ### Help
 
 ```sh

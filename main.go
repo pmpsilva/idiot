@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"strconv"
 )
 
 var (
@@ -26,6 +25,7 @@ var (
 	flagPassDigits  = flag.Bool("d", true, "Include digits in password generation")
 	flagPassSpecial = flag.Bool("s", true, "Include special characters in password generation")
 	flagSwimsi      = flag.String("swimsi", "", "Nibble-swap an IMSI (15 digits → 18 digits) or reverse it (18 digits → 15 digits)")
+	flagGUI         = flag.Bool("gui", false, "Open the graphical interface")
 	flagHelp        = flag.Bool("h", false, "Show help")
 	flagHelpLong    = flag.Bool("help", false, "Show help")
 	errNoAction     = errors.New("no action specified; use -h for help")
@@ -72,6 +72,9 @@ func main() {
 	if *flagSwimsi != "" {
 		actions++
 	}
+	if *flagGUI {
+		actions++
+	}
 
 	if actions == 0 {
 		exitWith(errNoAction)
@@ -86,29 +89,19 @@ func main() {
 	case *flagULID:
 		fmt.Println(generateULID(*flagPrefix))
 	case *flagLuhn != "" || *flagCD != "":
-		number := firstNonEmpty(*flagLuhn, *flagCD)
-		if !isDigits(number) {
-			exitWith(errors.New("luhn input must be digits only"))
+		result, err := appendLuhn(firstNonEmpty(*flagLuhn, *flagCD))
+		if err != nil {
+			exitWith(err)
 		}
-		checkDigit := calculateLuhnCheckDigit(number)
-		fmt.Println(number + strconv.Itoa(checkDigit))
+		fmt.Println(result)
 	case *flagValidate != "" || *flagCDV != "":
-		number := firstNonEmpty(*flagValidate, *flagCDV)
-		if !isDigits(number) {
-			exitWith(errors.New("validate input must be digits only"))
+		result, err := describeLuhn(firstNonEmpty(*flagValidate, *flagCDV))
+		if err != nil {
+			exitWith(err)
 		}
-		if validateLuhn(number) {
-			cd := number[len(number)-1] - '0'
-			fmt.Printf("valid (check digit: %d)\n", cd)
-		} else {
-			fmt.Println("invalid")
-		}
+		fmt.Println(result)
 	case *flagEID != "":
-		if validateEID(*flagEID) {
-			fmt.Printf("valid (check digits: %s)\n", (*flagEID)[30:])
-		} else {
-			fmt.Println("invalid")
-		}
+		fmt.Println(describeEID(*flagEID))
 	case *flagNewEID:
 		eid, err := generateEID(*flagPrefix)
 		if err != nil {
@@ -127,6 +120,8 @@ func main() {
 			exitWith(err)
 		}
 		fmt.Println(result)
+	case *flagGUI:
+		runGUI()
 	}
 }
 
@@ -145,6 +140,7 @@ Usage:
   idiot -pass | -p [-l LEN -c=true -d=true -s=true]
                                     Generate random password (default length 12, include letters, digits, and special characters)
   idiot -swimsi IMSI               Nibble-swap IMSI (15 digits → 18 digits, or 18 digits → 15 digits)
+  idiot -gui                       Open the graphical interface
   idiot -h | --help                Show this help
 `)
 }

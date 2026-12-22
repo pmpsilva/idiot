@@ -1,6 +1,11 @@
 package main
 
-import "strings"
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+)
 
 func isDigits(s string) bool {
 	if s == "" {
@@ -38,6 +43,25 @@ func validateLuhn(number string) bool {
 	body := number[:len(number)-1]
 	checkDigit := int(number[len(number)-1] - '0')
 	return calculateLuhnCheckDigit(body) == checkDigit
+}
+
+// appendLuhn returns number followed by its Luhn check digit.
+func appendLuhn(number string) (string, error) {
+	if !isDigits(number) {
+		return "", errors.New("luhn input must be digits only")
+	}
+	return number + strconv.Itoa(calculateLuhnCheckDigit(number)), nil
+}
+
+// describeLuhn validates number and returns a human-readable verdict.
+func describeLuhn(number string) (string, error) {
+	if !isDigits(number) {
+		return "", errors.New("validate input must be digits only")
+	}
+	if !validateLuhn(number) {
+		return "invalid", nil
+	}
+	return fmt.Sprintf("valid (check digit: %c)", number[len(number)-1]), nil
 }
 
 func firstNonEmpty(values ...string) string {
